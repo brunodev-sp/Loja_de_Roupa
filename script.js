@@ -1,86 +1,71 @@
-const items = [
-    {
-        id: 0,
-        nome: 'Produto 1',
-        img: 'Roupa.jpg',
-        quantidade: 0
-    },
-        
-    {
-        id: 1,
-        nome: 'Produto 2',
-        img: 'Roupa.jpg',
-        quantidade: 0
-    },
+// Catálogo fictício de estudo — sem vendas reais.
+const produtos = [
+  { id: 1, nome: 'Camiseta básica (fictícia)', preco: 49.9, img: 'Roupa.jpg', alt: 'Foto ilustrativa de roupa do catálogo fictício' },
+  { id: 2, nome: 'Calça jeans (fictícia)', preco: 129.9, img: 'Roupa.jpg', alt: 'Foto ilustrativa de roupa do catálogo fictício' },
+  { id: 3, nome: 'Vestido estampado (fictício)', preco: 99.9, img: 'Roupa.jpg', alt: 'Foto ilustrativa de roupa do catálogo fictício' },
+  { id: 4, nome: 'Jaqueta leve (fictícia)', preco: 179.9, img: 'Roupa.jpg', alt: 'Foto ilustrativa de roupa do catálogo fictício' },
+];
 
-    {
-        id: 2,
-        nome: 'Produto 3',
-        img: 'Roupa.jpg',
-        quantidade: 0
-    },
-]
-document.addEventListener("DOMContentLoaded", function() {
-var links = document.querySelectorAll('.produto-single a');
+const carrinho = new Map();
+const formato = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
-links.forEach(function(link) {
-    link.addEventListener("click", function(event) {
-        event.preventDefault();
-        let key = this.getAttribute('key');
-        items[key].quantidade++;
-        atualizarCarrinho();
+function renderCatalogo() {
+  const catalogo = document.getElementById('catalogo');
+  catalogo.innerHTML = '';
+  produtos.forEach((produto) => {
+    const card = document.createElement('article');
+    card.className = 'produto';
+    card.innerHTML = `
+      <img src="${produto.img}" alt="${produto.alt}">
+      <h3>${produto.nome}</h3>
+      <p class="preco">${formato.format(produto.preco)}</p>
+      <button type="button" data-add="${produto.id}" aria-label="Adicionar ${produto.nome} ao carrinho">Adicionar ao carrinho</button>`;
+    catalogo.appendChild(card);
+  });
+}
 
-        // Feedback visual
-        this.textContent = 'Adicionado!';
-        this.style.backgroundColor = 'gray';
-        this.style.pointerEvents = 'none';
+function renderCarrinho() {
+  const lista = document.getElementById('cart-items');
+  const vazio = document.getElementById('cart-empty');
+  lista.innerHTML = '';
+  let total = 0;
+  let quantidade = 0;
+  carrinho.forEach((qtd, id) => {
+    const produto = produtos.find((p) => p.id === id);
+    total += produto.preco * qtd;
+    quantidade += qtd;
+    const item = document.createElement('li');
+    item.innerHTML = `${produto.nome} — ${qtd} × ${formato.format(produto.preco)} `;
+    const remover = document.createElement('button');
+    remover.type = 'button';
+    remover.textContent = 'Remover';
+    remover.dataset.remove = String(id);
+    remover.setAttribute('aria-label', `Remover ${produto.nome} do carrinho`);
+    item.appendChild(remover);
+    lista.appendChild(item);
+  });
+  vazio.hidden = quantidade > 0;
+  document.getElementById('cart-count').textContent = String(quantidade);
+  document.getElementById('cart-total').textContent = formato.format(total);
+}
 
-        setTimeout(() => {
-            this.textContent = 'Adicionar ao carrinho';
-            this.style.backgroundColor = '#385898';
-            this.style.pointerEvents = 'auto';
-        }, 2000);
-    });
+// Um único listener delegado: corrige o clique duplicado da versão anterior.
+document.addEventListener('click', (event) => {
+  const adicionar = event.target.closest('[data-add]');
+  if (adicionar) {
+    const id = Number(adicionar.dataset.add);
+    carrinho.set(id, (carrinho.get(id) || 0) + 1);
+    renderCarrinho();
+    return;
+  }
+  const remover = event.target.closest('[data-remove]');
+  if (remover) {
+    const id = Number(remover.dataset.remove);
+    const qtd = (carrinho.get(id) || 0) - 1;
+    if (qtd > 0) carrinho.set(id, qtd); else carrinho.delete(id);
+    renderCarrinho();
+  }
 });
-});
 
-atualizarCarrinho = () => {
-    var conteinerCarrinho = document.getElementById('carrinho-content');
-    conteinerCarrinho.innerHTML = '';
-    items.map((val) => {
-        if (val.quantidade > 0) {
-            conteinerCarrinho.innerHTML += `
-            <div class="container">
-                <div class="info-single-checkout">
-                    <p style="float:left;">` + val.nome + `</p>
-                    <p style="float:right;">` + val.quantidade + `</p>
-                    <div style="clear:both;"></div>
-                    <hr>
-                </div>
-            </div>
-            `;
-        }
-    });
-};
-
-var links = document.getElementsByTagName('a');
-
-for (var i = 0; i < links.length; i++) {
-    links[i].addEventListener('click', function () {
-        let key = this.getAttribute('key');
-        if (key !== null) {
-            items[key].quantidade++;
-            atualizarCarrinho();
-        }
-        return false;
-    });
-};
-
-document.getElementById('carrinho').addEventListener('click', function () {
-    var carrinhoContent = document.getElementById('carrinho-content');
-    if (carrinhoContent.style.display === 'block') {
-        carrinhoContent.style.display = 'none';
-    } else {
-        carrinhoContent.style.display = 'block';
-    }
-});
+renderCatalogo();
+renderCarrinho();
